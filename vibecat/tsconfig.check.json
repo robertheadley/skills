@@ -10,11 +10,10 @@
     "resolveJsonModule": true,
     "strict": false,
     "skipLibCheck": true,
-    "types": ["node", "ws"]
+    "types": ["node"]
   },
   "include": [
     "bin/**/*.js",
-    "src/**/*.js",
-    "sync-server.js"
+    "src/**/*.js"
   ]
 }

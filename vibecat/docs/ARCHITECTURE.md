@@ -1,27 +1,84 @@
-# Architecture
+# VibeCat architecture
 
-## Components
+## Process model
 
-- The skill defines permissions, exact workflows, success evidence, recovery, and cross-agent behavior.
-- `bin/vibecat.js` parses commands, calls application services, and formats stable human or JSON output. Command handlers contain no service lifecycle or browser protocol logic.
-- `src/` owns installation discovery, shell-aware paths, project resolution, metadata, builds, state, process ownership, browser commands, and validation inputs.
-- `sync-server.js` is the legacy executable wrapper around `src/server.js`. The local service binds to `127.0.0.1`, preserves ScriptCat `hello`/`onchange`, and provides authenticated command routing.
-- `src/build.js` uses esbuild's programmatic API. TypeScript watch mode keeps one incremental context; TypeScript compiler diagnostics remain a separate path.
-- The injected browser bridge authenticates with a random per-service token, scopes itself to one project/tab session, acknowledges the executed hash, and implements named bounded DOM operations.
-- Validation joins build evidence, metadata/syntax/type results, the current browser hash, selector assertions, observable attributes/styles, and exact-build runtime errors.
+VibeCat runs as a short-lived CLI (`node bin/vibecat.js`). It owns **no
+daemon and no network listener**. All ScriptCat and browser communication is
+delegated to the official `sctl` CLI, which talks to the user's own `sctl`
+daemon:
 
-The browser bridge has no unrestricted expression command. Read operations cannot access cookies, storage, headers, other tabs, password values, or token-like fields. Highlight and screenshot are explicit mutations; highlight cleanup is time-bounded.
+```text
+vibecat CLI
+   ├─ bin/vibecat.js        command dispatch, JSON contract, `sctl` passthrough
+   ├─ src/sync.js           identity, instance selection, delivery, execution proof
+   ├─ src/sctl.js           the only place that spawns `sctl`
+   ├─ src/inspect.js        bounded DOM inspection as `sctl page eval` programs
+   ├─ src/services.js       install discovery, doctor, watcher lifecycle
+   ├─ src/build.js          esbuild bundling + TypeScript checking
+   ├─ src/eval-sandbox.js   browser-less `node:vm` function evaluation
+   └─ src/watch-worker.js   detached incremental rebuild worker
 
-## State and ownership
+sctl CLI ──▶ sctl serve (user-owned daemon) ──▶ ScriptCat / sctl Browser
+```
 
-Runtime state is keyed by a normalized-project SHA-256 prefix under `.runtime/projects` or `VIBECAT_RUNTIME_DIR`. It records project/output paths, owned PIDs, port, lifecycle state, build evidence, and a session secret readable only by local CLI processes. JSON responses never expose the secret.
+The only long-lived VibeCat process is the **watch worker**, which is detached,
+owned, and verified by command line before it is ever stopped.
 
-Stopping a process requires both a recorded PID and command-line proof matching the expected VibeCat entry point and project. Port or executable name alone is insufficient. State writes use same-directory temporary files, JSON validation, and rename.
+## Module responsibilities
 
-## Delivery and acknowledgement
+| Module | Responsibility |
+|---|---|
+| `bin/vibecat.js` | Argument parsing, command dispatch, the result/JSON contract, installation, `init`, and the `sctl` passthrough. Handles `sctl` **before** its own argument parsing so no flag is consumed. |
+| `src/sctl.js` | Executable discovery (`SCTL_BIN` → `PATH` → documented install dirs), shell-free `spawn`, `-o json` calls, exit-code → error mapping, feature detection, and the typed operations VibeCat's workflow uses. |
+| `src/sync.js` | Script identity (`@name`+`@namespace`+type), instance selection, bundle delivery (`install`/`edit`), source-baseline conflict detection, frame-size handling, execution verification, and the delivery/reload/execution state machine. |
+| `src/inspect.js` | Page inspection as self-contained `sctl page eval` programs; the persisted handle registry; marker extraction from sctl's JSON envelope. |
+| `src/services.js` | Installation discovery/selection, `doctor`, watcher start/stop and ownership verification. |
+| `src/build.js` | esbuild bundling, metadata placement, syntax checks, TypeScript diagnostics, atomic output publication. |
+| `src/eval-sandbox.js` | `node:vm` sandbox for `vibecat eval`. |
+| `src/state.js` | Per-project state under `<runtime>/<projectKey>/session.json` and `.vibecat/`. |
 
-ScriptCat is an extension peer. It receives instrumented output through `onchange`. The page bridge is a distinct authenticated peer created only when that delivered userscript executes. Therefore extension delivery and page execution are separate facts. `push` reports success only when both the extension peer existed and the page bridge returned the exact delivered hash.
+## Boundaries and invariants
 
-## Compatibility boundary
+1. **One owner per concern.** ScriptCat and browser operations go through
+   `src/sctl.js`; nothing else invokes sctl, and nothing invokes ScriptCat or a
+   browser directly.
+2. **Never a shell.** Every process — sctl, esbuild, the watcher — is spawned
+   with an argv array. Argument boundaries and quoting are preserved.
+3. **No fallback.** If sctl is missing or the daemon is unreachable, VibeCat
+   reports it. The retired websocket bridge and custom ScriptCat protocol are
+   gone; there is no second path.
+4. **Delivery ≠ execution.** A successful `sctl install`/`edit` proves delivery.
+   Execution is proven separately (page marker for page scripts; `sctl run` /
+   `logs` for background/scheduled scripts) and reported as its own state.
+5. **Nothing is overwritten silently.** A source baseline per installed UUID
+   distinguishes VibeCat's writes from edits made elsewhere; a mismatch fails
+   with `SOURCE_CONFLICT` unless `--force` is explicit.
+6. **Transparency at the edge.** The `sctl` passthrough captures no output and
+   applies no allowlist or redaction; VibeCat's own higher-level inspection does
+   redact secret-looking values. The two are deliberately different.
+7. **Approval is sctl's.** VibeCat preserves sctl's own distinctions — operations
+   that wait for approval, operations that run immediately by design, and
+   destructive operations that need `--yes` or a browser confirmation — and never
+   changes a user's approval settings.
+8. **Shared service is off-limits.** VibeCat never starts, stops or restarts the
+   user's sctl daemon/service; `vibecat stop` only stops the verified VibeCat
+   watcher.
 
-The stable public interfaces are the `vibecat` CLI, JSON envelope, ScriptCat `hello`/`onchange`, loopback health endpoint, and existing legacy wrappers. Single-file `.user.js` projects bypass bundling and remain source-identical. No transport-specific logic is embedded in command parsing.
+## Data on disk
+
+- `<runtime>/<projectKey>/session.json` — per-project state: installed UUID +
+  source baseline, last build, last push, watcher PID, lifecycle state.
+- `<runtime>/<projectKey>/handles.json` — the opaque element-handle registry.
+- `<project>/.vibecat/` — durable, git-ignored artifacts (delivery staging).
+- VibeCat writes **no** cookies, tokens or sctl credentials.
+
+`sctl` keeps its own state (keys, control token, logs) in its own data directory;
+VibeCat never reads or copies it.
+
+## Retired components
+
+`sync-server.js`, `sync-client-template.js`, `src/server.js`,
+`src/browser-bridge.js` and `src/http-client.js` implemented the old
+direct-websocket ScriptCat connection and the injected page bridge. They were
+removed when sctl became the backend, together with their tests, so the old
+protocol cannot be used as a silent fallback.

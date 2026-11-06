@@ -2,6 +2,64 @@
 
 All modifications made to the sync utility codebase by the AI agent.
 
+## [3.0.0] - 2026-11-05
+
+```yaml
+id: vibecat-3.0.0-sctl-backend
+timestamp: 2026-11-05T00:00:00+00:00
+what: |
+  sctl is now the sole ScriptCat and browser backend. VibeCat owns only the
+  project development loop.
+
+  1. New `vibecat sctl <command> [args...]` transparent passthrough. Delegates
+     to the installed official sctl executable through spawn (never a shell):
+     no command allowlist, argument boundaries preserved, stdio inherited (no
+     capture or logging), exit status and cancellation signals preserved. Every
+     current and future sctl command and flag is reachable.
+
+  2. Removed the VibeCat-owned websocket server and injected page bridge:
+     sync-server.js, sync-client-template.js, src/server.js,
+     src/browser-bridge.js, src/http-client.js. There is no fallback to the old
+     direct ScriptCat protocol.
+
+  3. New src/sctl.js owns executable discovery (SCTL_BIN -> PATH -> documented
+     install dirs), shell-free invocation, `-o json` parsing, sctl exit-code
+     mapping (1 rejected / 2 voided / 3 error) and feature detection for
+     optional commands (run/logs/service/scriptcats).
+
+  4. New src/sync.js implements the sctl-backed loop: script identity
+     (@name+@namespace+type), instance selection (never guessing among several),
+     delivery via `sctl install` / `sctl edit`, an installed UUID + source
+     baseline with SOURCE_CONFLICT detection, frame-size handling
+     (SCTL_BUNDLE_TOO_LARGE / bounded edit strategy), and execution verification
+     that is reported separately from delivery.
+
+  5. New src/inspect.js reimplements bounded DOM inspection as self-contained
+     `sctl page eval` programs with a persisted, project-scoped element-handle
+     registry; `sctl page screenshot` replaces the previous capture.
+
+  6. `vibecat push` now reports deliveryState / reloadState / executionState as
+     distinct states; `vibecat run` / `vibecat logs` wrap `sctl run` / `sctl
+     logs` with feature detection; `vibecat edit --replace/--with` maps to
+     `sctl edit`; `vibecat events` reads the tab console through
+     `sctl debug console`.
+
+  7. `vibecat stop` no longer stops a service: it stops only the
+     command-line-verified VibeCat watcher and never the shared sctl service.
+     `vibecat start`/`connect` fail clearly when the daemon is unreachable
+     instead of starting one.
+
+  8. Docs rewritten (README, docs/ARCHITECTURE.md, both SKILL.md files) and a
+     new docs/SCTL.md adds the sctl feature matrix and the inspected
+     sctl/ScriptCat versions. Tests rewritten to use a fake sctl executable
+     (tests/helpers/fake-sctl.js) covering passthrough streams/exit/cancellation,
+     error mapping, feature detection, multi-instance targeting, conflicts, size
+     limits and the delivery-vs-execution distinction.
+why: "The user asked VibeCat to adopt the official sctl tooling as its ScriptCat and browser backend while preserving its project-aware build/watch/sync/validation workflow."
+evidence: |
+  npm run check -> lint + tsc + node --test: 79 tests, 78 pass, 1 skipped, 0 fail.
+```
+
 ## [2.2.0] - 2026-08-26
 
 ```yaml
