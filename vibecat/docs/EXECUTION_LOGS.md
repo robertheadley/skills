@@ -211,10 +211,10 @@ This document tracks the execution phases, started sync servers, client connecti
   postconditions:
     skill_url_guidance_updated: true
     learning_note_preserved: true
-    github_push: pending
-  result: added explicit sensitive-URL handling, current-runtime limitation, avoidance instructions, and remediation follow-up
+    github_push: successful
+  result: added explicit sensitive-URL handling, current-runtime limitation, avoidance instructions, and remediation follow-up; commit f0dac8b pushed to origin/main
   error: null
-  duration_ms: 0
+  duration_ms: 397000
   affected_files/components:
     - vibecat/skills/sync-scriptcat-userscripts/SKILL.md
     - vibecat/docs/LEARNINGS.md
