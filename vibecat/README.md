@@ -412,3 +412,5 @@ See [the agent operating contract](skills/sync-scriptcat-userscripts/SKILL.md),
 [architecture](docs/ARCHITECTURE.md), [the sctl feature matrix](docs/SCTL.md),
 [benchmarks](docs/BENCHMARKS.md), [change journal](docs/CHANGELOG.agent.md) and
 [execution log](docs/EXECUTION_LOGS.md).
+
+For cross-task workflow lessons, see [development learnings](docs/LEARNINGS.md).

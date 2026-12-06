@@ -99,6 +99,11 @@ because the task needs it — a run has real side effects. These commands exist
 only on a newer sctl; otherwise VibeCat returns `SCTL_RUN_UNSUPPORTED` /
 `SCTL_LOGS_UNSUPPORTED`.
 
+## URL and credential handling
+
+Treat the complete page URL as sensitive page data. The current page inspector can return raw location.href, and sctl passthrough output is intentionally unredacted. Query strings and fragments may contain access tokens, OAuth codes, password-reset links, and private identifiers; path segments may also contain credentials.
+
+Avoid URL-bearing inspection or passthrough commands on authentication, callback, reset, or invite pages when the URL may contain secrets. Prefer page evidence that does not require returning the URL. Never copy a raw URL into chat, notes, execution logs, issue reports, or pull requests. If URL evidence is essential, sanitize it before sharing: remove the query and fragment, inspect path segments for credential-like values, and report only the safe parts. Do not claim VibeCat or sctl has redacted a value unless that behavior was verified.
 ## Rules learned from live sessions
 
 - **Never assume site structure.** Write selectors only from `vibecat inspect` /

@@ -165,3 +165,60 @@ This document tracks the execution phases, started sync servers, client connecti
   duration_ms: 27100
   affected_files/components: robertheadley/skills vibecat subtree
 ```
+
+### Request vibecat-learnings-github-stars-20261205
+
+```yaml
+- timestamp: 2026-12-05T20:55:28.9080442-06:00
+  request_id: vibecat-learnings-github-stars-20261205
+  intent: review the GitHub userscript task and preserve reusable VibeCat development learnings
+  tool/action: inspect source task README and execution/change records; locate VibeCat development checkout; write learning note; update documentation and journal
+  inputs:
+    source_project: D:/AI/AIProjects/githubstars
+    destination: D:/AI/AIProjects/skills-publish-vibecat/vibecat/docs/LEARNINGS.md
+    validation_evidence: final browser validation passed; 3 loaded badges; 62 profile links; 0 fatal runtime errors
+  preconditions:
+    destination_repository: clean main worktree
+    VibeCat_development_checkout: D:/AI/AIProjects/skills-publish-vibecat/vibecat
+  postconditions:
+    learning_note_created: true
+    README_links_to_learnings: true
+    execution_log_and_changelog_updated: true
+  result: recorded metric ambiguity, endpoint-specific token scope, cache versioning, public/private visibility, bounded pagination, VibeCat-only DOM inspection, secret hygiene, and clean shutdown lessons
+  error: null
+  duration_ms: 0
+  affected_files/components:
+    - vibecat/docs/LEARNINGS.md
+    - vibecat/README.md
+    - vibecat/docs/EXECUTION_LOGS.md
+    - vibecat/docs/CHANGELOG.agent.md
+```
+
+### Request vibecat-skill-url-redaction-20261205
+
+```yaml
+- timestamp: 2026-12-05T21:04:19-06:00
+  request_id: vibecat-skill-url-redaction-20261205
+  intent: improve the VibeCat userscript skill from the code review and publish the documentation
+  tool/action: inspect repository state; update skill guidance; append change journal and execution record; validate documentation diff; commit and push to GitHub
+  inputs:
+    review_finding: raw browser URLs can expose query or fragment credentials in inspection, health, and event logs
+    existing_learnings: metric ambiguity, selector syntax recovery, VibeCat-first inspection, ScriptCat sync prerequisites
+  preconditions:
+    branch: main
+    upstream: origin/main
+    existing_changes: learning note and related documentation changes preserved
+  postconditions:
+    skill_url_guidance_updated: true
+    learning_note_preserved: true
+    github_push: pending
+  result: added explicit sensitive-URL handling, current-runtime limitation, avoidance instructions, and remediation follow-up
+  error: null
+  duration_ms: 0
+  affected_files/components:
+    - vibecat/skills/sync-scriptcat-userscripts/SKILL.md
+    - vibecat/docs/LEARNINGS.md
+    - vibecat/README.md
+    - vibecat/docs/CHANGELOG.agent.md
+    - vibecat/docs/EXECUTION_LOGS.md
+```

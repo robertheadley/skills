@@ -395,3 +395,44 @@ follow_up:
 
 ### Removed
 - Removed unsafe arbitrary `dom_report` file saving to secure local storage against cross-origin script executions.
+
+## vibecat-learnings-github-stars-20261205
+
+```yaml
+id: vibecat-learnings-github-stars-20261205
+timestamp: 2026-12-05T20:55:28.9080442-06:00
+what: Added a task review and reusable VibeCat development learnings
+why: Preserve lessons from an implementation whose first metric interpretation differed from the operator intent
+components:
+  - docs/LEARNINGS.md
+  - README.md
+  - docs/EXECUTION_LOGS.md
+  - docs/CHANGELOG.agent.md
+type: documentation
+validation:
+  - Learning note contains the metric, API permission, cache, privacy, pagination, VibeCat inspection, and secret-handling lessons
+  - README links to the learning note
+  - git diff --check
+performance: documentation-only; no runtime change
+risks: None identified
+follow_up: Apply the metric-definition checklist before selecting endpoints in future userscript work.
+```
+
+## vibecat-skill-url-redaction-20261205
+
+```yaml
+id: vibecat-skill-url-redaction-20261205
+timestamp: 2026-12-05T21:04:19-06:00
+what: Strengthened browser URL and credential handling guidance in the userscript development skill
+why: Review found raw page URLs can flow into inspection, health output, and runtime-event logs
+components:
+  - vibecat/skills/sync-scriptcat-userscripts/SKILL.md
+type: documentation
+validation:
+  - Skill explicitly treats full URLs as sensitive and requires query, fragment, and credential-like path redaction
+  - Skill records the current runtime limitation and avoidance guidance until code is fixed
+  - git diff --check
+performance: Documentation-only; no runtime change
+risks: The VibeCat runtime still needs a code fix to sanitize URL fields before CLI or log output
+follow_up: Sanitize URL fields in the runtime and add coverage for query, fragment, and credential-like path redaction
+```
